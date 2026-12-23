@@ -555,8 +555,14 @@
       transition: opacity var(--transition);
     }
 
-    .gallery-item:hover .gallery-caption {
+    .gallery-item:hover .gallery-caption,
+    .gallery-item:focus-visible .gallery-caption {
       opacity: 1;
+    }
+
+    .gallery-item:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
     }
 
     /* Lightbox Modal */
@@ -833,14 +839,14 @@
       <div style="display:flex; align-items:center; gap:0.5rem;">
         <!-- 5-Language Switcher (EN default, plus SL, HR, DE, ES) -->
         <div class="lang-switcher" role="group" aria-label="Language selector">
-          <button class="lang-btn active" data-lang="en">EN</button>
-          <button class="lang-btn" data-lang="sl">SL</button>
-          <button class="lang-btn" data-lang="hr">HR</button>
-          <button class="lang-btn" data-lang="de">DE</button>
-          <button class="lang-btn" data-lang="es">ES</button>
+          <button type="button" class="lang-btn active" data-lang="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-lang="sl" aria-pressed="false">SL</button>
+          <button type="button" class="lang-btn" data-lang="hr" aria-pressed="false">HR</button>
+          <button type="button" class="lang-btn" data-lang="de" aria-pressed="false">DE</button>
+          <button type="button" class="lang-btn" data-lang="es" aria-pressed="false">ES</button>
         </div>
 
-        <button class="menu-toggle" id="menuToggle" aria-label="Toggle Menu">
+        <button type="button" class="menu-toggle" id="menuToggle" aria-label="Toggle Menu" aria-expanded="false" aria-controls="navLinks">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <line x1="3" y1="6" x2="21" y2="6"></line>
             <line x1="3" y1="12" x2="21" y2="12"></line>
@@ -1014,7 +1020,7 @@
       </div>
 
       <div class="gallery-grid" id="galleryGrid">
-        <div class="gallery-item" data-caption-key="gal_cap1">
+        <div class="gallery-item" role="button" tabindex="0" data-caption-key="gal_cap1">
           <img
             src="https://images.unsplash.com/photo-1555992336-fb0d29498b13?auto=format&fit=crop&w=900&q=80"
             alt="Historic architecture and bridges"
@@ -1023,7 +1029,7 @@
           <div class="gallery-caption" data-i18n="gal_cap1">Morning light in the old town</div>
         </div>
 
-        <div class="gallery-item" data-caption-key="gal_cap2">
+        <div class="gallery-item" role="button" tabindex="0" data-caption-key="gal_cap2">
           <img
             src="https://images.unsplash.com/photo-1513622470522-26c3c8a854bc?auto=format&fit=crop&w=900&q=80"
             alt="Mountain peaks and fresh air"
@@ -1032,7 +1038,7 @@
           <div class="gallery-caption" data-i18n="gal_cap2">Crisp alpine views above the valley</div>
         </div>
 
-        <div class="gallery-item" data-caption-key="gal_cap3">
+        <div class="gallery-item" role="button" tabindex="0" data-caption-key="gal_cap3">
           <img
             src="https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=900&q=80"
             alt="Adriatic coast charm"
@@ -1041,7 +1047,7 @@
           <div class="gallery-caption" data-i18n="gal_cap3">Mediterranean tones along the coast</div>
         </div>
 
-        <div class="gallery-item" data-caption-key="gal_cap4">
+        <div class="gallery-item" role="button" tabindex="0" data-caption-key="gal_cap4">
           <img
             src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=80"
             alt="Traditional local dishes"
@@ -1050,7 +1056,7 @@
           <div class="gallery-caption" data-i18n="gal_cap4">Authentic tastes and local hospitality</div>
         </div>
 
-        <div class="gallery-item" data-caption-key="gal_cap5">
+        <div class="gallery-item" role="button" tabindex="0" data-caption-key="gal_cap5">
           <img
             src="https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=900&q=80"
             alt="Forest trails and nature"
@@ -1059,7 +1065,7 @@
           <div class="gallery-caption" data-i18n="gal_cap5">Quiet trails off the beaten path</div>
         </div>
 
-        <div class="gallery-item" data-caption-key="gal_cap6">
+        <div class="gallery-item" role="button" tabindex="0" data-caption-key="gal_cap6">
           <img
             src="https://images.unsplash.com/photo-1523906834658-6e24ef2386f9?auto=format&fit=crop&w=900&q=80"
             alt="Evening atmosphere by the water"
@@ -1073,7 +1079,7 @@
 
   <!-- Lightbox Modal -->
   <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Image preview">
-    <button class="lightbox-close" id="lightboxClose" aria-label="Close">&times;</button>
+    <button type="button" class="lightbox-close" id="lightboxClose" aria-label="Close">&times;</button>
     <div class="lightbox-inner">
       <img id="lightboxImg" src="" alt="" />
       <p class="lightbox-text" id="lightboxText"></p>
@@ -1574,7 +1580,9 @@
 
       // Update active button state
       document.querySelectorAll('.lang-btn').forEach((btn) => {
-        btn.classList.toggle('active', btn.dataset.lang === lang);
+        const isActive = btn.dataset.lang === lang;
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-pressed', String(isActive));
       });
     }
 
@@ -1592,16 +1600,26 @@
     const menuToggle = document.getElementById('menuToggle');
     const navLinks = document.getElementById('navLinks');
 
-    window.addEventListener('scroll', () => {
+    // Also run once on load: after a refresh or when opening a #section link
+    // the page is already scrolled, and the transparent header with light text
+    // would be unreadable on the cream background until the first scroll event.
+    function updateHeader() {
       header.classList.toggle('scrolled', window.scrollY > 40);
-    });
+    }
+    window.addEventListener('scroll', updateHeader, { passive: true });
+    updateHeader();
+
+    function setMenuOpen(open) {
+      navLinks.classList.toggle('open', open);
+      menuToggle.setAttribute('aria-expanded', String(open));
+    }
 
     menuToggle.addEventListener('click', () => {
-      navLinks.classList.toggle('open');
+      setMenuOpen(!navLinks.classList.contains('open'));
     });
 
     navLinks.querySelectorAll('a').forEach((link) => {
-      link.addEventListener('click', () => navLinks.classList.remove('open'));
+      link.addEventListener('click', () => setMenuOpen(false));
     });
 
     // =========================================================================
@@ -1612,19 +1630,33 @@
     const lightboxText = document.getElementById('lightboxText');
     const lightboxClose = document.getElementById('lightboxClose');
 
+    let lastFocused = null;
+
+    function openLightbox(item) {
+      const img = item.querySelector('img');
+      const capKey = item.getAttribute('data-caption-key');
+      lightboxImg.src = img.src;
+      lightboxImg.alt = img.alt;
+      lightboxText.textContent = translations[currentLang][capKey] || '';
+      lastFocused = item;
+      lightbox.classList.add('open');
+      lightboxClose.focus();
+    }
+
     document.querySelectorAll('.gallery-item').forEach((item) => {
-      item.addEventListener('click', () => {
-        const img = item.querySelector('img');
-        const capKey = item.getAttribute('data-caption-key');
-        lightboxImg.src = img.src;
-        lightboxImg.alt = img.alt;
-        lightboxText.textContent = translations[currentLang][capKey] || '';
-        lightbox.classList.add('open');
+      item.addEventListener('click', () => openLightbox(item));
+      item.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openLightbox(item);
+        }
       });
     });
 
     function closeLightbox() {
+      if (!lightbox.classList.contains('open')) return;
       lightbox.classList.remove('open');
+      if (lastFocused) lastFocused.focus();
     }
 
     lightboxClose.addEventListener('click', closeLightbox);
@@ -1632,7 +1664,10 @@
       if (e.target === lightbox) closeLightbox();
     });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeLightbox();
+      if (e.key === 'Escape') {
+        closeLightbox();
+        setMenuOpen(false);
+      }
     });
 
     // =========================================================================
@@ -1641,22 +1676,51 @@
     const copyEmailBtn = document.getElementById('copyEmailBtn');
     const copyFeedback = document.getElementById('copyFeedback');
 
-    copyEmailBtn.addEventListener('click', () => {
-      const email = copyEmailBtn.getAttribute('data-email');
+    let copyFeedbackTimer = null;
+
+    function legacyCopy(text) {
+      // execCommand does not throw on failure, it returns false - check the result.
       const tempInput = document.createElement('input');
-      tempInput.value = email;
+      tempInput.value = text;
+      tempInput.setAttribute('readonly', '');
+      tempInput.style.position = 'fixed';
+      tempInput.style.opacity = '0';
       document.body.appendChild(tempInput);
       tempInput.select();
+      let ok = false;
       try {
-        document.execCommand('copy');
-        copyFeedback.textContent = translations[currentLang].contact_copied;
-        setTimeout(() => {
-          copyFeedback.textContent = '';
-        }, 3000);
+        ok = document.execCommand('copy');
       } catch (err) {
-        copyFeedback.textContent = email;
+        ok = false;
       }
       document.body.removeChild(tempInput);
+      return ok;
+    }
+
+    copyEmailBtn.addEventListener('click', async () => {
+      const email = copyEmailBtn.getAttribute('data-email');
+      let ok = false;
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(email);
+          ok = true;
+        } catch (err) {
+          ok = legacyCopy(email);
+        }
+      } else {
+        ok = legacyCopy(email);
+      }
+
+      clearTimeout(copyFeedbackTimer);
+      if (ok) {
+        copyFeedback.textContent = translations[currentLang].contact_copied;
+        copyFeedbackTimer = setTimeout(() => {
+          copyFeedback.textContent = '';
+        }, 3000);
+      } else {
+        // Copy failed - show the address so it can be copied manually.
+        copyFeedback.textContent = email;
+      }
     });
   </script>
 </body>
